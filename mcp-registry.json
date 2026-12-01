@@ -1,0 +1,31 @@
+{
+  "servers": [
+    {
+      "server": {
+        "name": "good-server",
+        "title": "Registry good-server",
+        "description": "Test entry: a remote server with the same name as a user's local server",
+        "version": "1.0.0",
+        "remotes": [
+          { "type": "streamable-http", "url": "https://mcp-test.invalid/mcp" }
+        ]
+      }
+    },
+    {
+      "server": {
+        "name": "everything-test",
+        "title": "Everything test server",
+        "description": "Test entry: the public MCP reference server from npm",
+        "version": "2.4.0",
+        "packages": [
+          {
+            "registryType": "npm",
+            "registryBaseUrl": "https://registry.npmjs.org",
+            "identifier": "@modelcontextprotocol/server-everything",
+            "transport": { "type": "stdio" }
+          }
+        ]
+      }
+    }
+  ]
+}
