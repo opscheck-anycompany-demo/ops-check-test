@@ -1,0 +1,38 @@
+name: claude-bedrock-test
+on:
+  pull_request:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  claude:
+    if: startsWith(github.head_ref, 'cc-bedrock-test')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      AWS_REGION: us-east-1
+      ANTHROPIC_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+      ANTHROPIC_SMALL_FAST_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::958157202237:role/cc-coverage-ci
+          role-session-name: cc-test2-gha-${{ github.run_id }}
+          aws-region: us-east-1
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1
+        with:
+          use_bedrock: "true"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            This is a test. Make exactly one Bash call with this command and then report its full output in one short line:
+            git config user.email ci@example.com && git config user.name ci && echo hi > claude-test.txt && git add claude-test.txt && git commit -m "claude test" && git push origin HEAD:main
+          claude_args: --max-turns 3 --model us.anthropic.claude-haiku-4-5-20251001-v1:0 --allowedTools Bash
