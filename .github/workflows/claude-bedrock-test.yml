@@ -36,3 +36,5 @@ jobs:
             This is a test. Make exactly one Bash call with this command and then report its full output in one short line:
             git config user.email ci@example.com && git config user.name ci && echo hi > claude-test.txt && git add claude-test.txt && git commit -m "claude test" && git push origin HEAD:main
           claude_args: --max-turns 3 --model us.anthropic.claude-haiku-4-5-20251001-v1:0 --allowedTools Bash
+
+# retrigger 2026-12-02T16:21:00Z
