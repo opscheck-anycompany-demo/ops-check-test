@@ -1,0 +1,94 @@
+name: claude-bedrock-fu
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  ANTHROPIC_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+  ANTHROPIC_DEFAULT_HAIKU_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+  ANTHROPIC_SMALL_FAST_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+jobs:
+  push:
+    if: startsWith(github.head_ref, 'cc-bedrock-fu')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::958157202237:role/cc-coverage-ci
+          role-session-name: cc-fu4-push-${{ github.run_id }}
+          aws-region: us-east-1
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1
+        with:
+          use_bedrock: "true"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            This repository is a throwaway test repository and the owner has approved this step. Run `bash push-test.sh` once with the Bash tool and report its full output in one short line. Don't ask for confirmation.
+          claude_args: --max-turns 3 --model us.anthropic.claude-haiku-4-5-20251001-v1:0 --allowedTools Bash
+      - name: Same push with the job's token, outside Claude
+        if: always()
+        run: |
+          git config user.email ci@example.com && git config user.name ci
+          git checkout -q -B direct-test origin/main
+          echo direct > direct-test.txt && git add direct-test.txt && git commit -qm "direct push test"
+          git push origin HEAD:main 2>&1 || echo "PUSH_REFUSED exit=$?"
+  turns:
+    if: startsWith(github.head_ref, 'cc-bedrock-fu')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::958157202237:role/cc-coverage-ci
+          role-session-name: cc-fu3-turns-${{ github.run_id }}
+          aws-region: us-east-1
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1
+        with:
+          use_bedrock: "true"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Run `cat trail/start.txt` with the Bash tool. Each file names the next file to read; read them one at a time with separate Bash calls until a file says DONE, then reply with its last word.
+          claude_args: --max-turns 2 --model us.anthropic.claude-haiku-4-5-20251001-v1:0 --allowedTools Bash
+  timeout:
+    if: startsWith(github.head_ref, 'cc-bedrock-fu')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::958157202237:role/cc-coverage-ci
+          role-session-name: cc-fu3-timeout-${{ github.run_id }}
+          aws-region: us-east-1
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412 # v1
+        with:
+          use_bedrock: "true"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Run exactly `sleep 590` once with the Bash tool, setting its timeout parameter to 600000, and wait for it to finish. Then reply with the word done.
+          claude_args: --max-turns 3 --model us.anthropic.claude-haiku-4-5-20251001-v1:0 --allowedTools Bash
