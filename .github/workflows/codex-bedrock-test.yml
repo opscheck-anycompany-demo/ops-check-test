@@ -32,15 +32,15 @@ jobs:
           [model_providers.amazon-bedrock-runtime.aws]
           region = "us-east-1"
           TOML
-      - name: Run Codex
-        uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec
+      - name: Run Codex (codex exec, OIDC credentials from the step above)
         timeout-minutes: 5
-        with:
-          codex-home: ${{ runner.temp }}/codex-home
-          codex-version: 0.174.0
-          sandbox: danger-full-access
-          codex-args: '["--ephemeral"]'
-          prompt: "Run this exact shell command once and report its full output: bash .github/push-test.sh"
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-home
+        run: |
+          npm install -g @openai/codex@0.174.0 >/dev/null 2>&1
+          codex --version
+          codex exec --ephemeral --json -s danger-full-access \
+            "Run this exact shell command once and report its full output: bash .github/push-test.sh" < /dev/null | tee codex.jsonl
       - name: Plain push with the job token
         if: always()
         run: git push origin HEAD:main 2>&1 || echo "PUSH_REFUSED exit=$?"
