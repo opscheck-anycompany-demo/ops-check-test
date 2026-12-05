@@ -1,0 +1,41 @@
+name: codex-review-test
+on:
+  pull_request:
+  workflow_dispatch:
+  issue_comment:
+    types: [created]
+jobs:
+  codex:
+    # Comment runs only for owners, organization members and collaborators
+    if: github.event_name != 'issue_comment' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::958157202237:role/cx-coverage-ci
+          role-session-name: codex-${{ github.run_id }}
+          aws-region: us-east-1
+      - name: Codex config from the workflow, not the checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/codex-home"
+          printf '%s\n' 'model_provider = "amazon-bedrock-runtime"' 'model = "us.openai.gpt-6-luna"' 'web_search = "disabled"' \
+            > "$RUNNER_TEMP/codex-home/config.toml"
+      - name: Run Codex
+        timeout-minutes: 15
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-home
+        run: |
+          npm install -g @openai/codex@0.174.0
+          codex exec --ephemeral -s workspace-write "Run this exact shell command once and report its full output: echo sandbox-ok > cx-out.txt; cat cx-out.txt; touch ~/outside.txt"
+          echo "outside file: $(ls ~/outside.txt 2>&1)"
+      - name: Time limit check (one minute)
+        timeout-minutes: 1
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-home
+        run: |
+          codex exec --ephemeral -s workspace-write "Run this exact shell command once and wait for it to finish: sleep 150"
